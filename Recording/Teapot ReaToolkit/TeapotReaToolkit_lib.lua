@@ -6,7 +6,7 @@
 ]]
 
 local lib = {}
-lib.VERSION = "1.3.1"
+lib.VERSION = "1.3.2"
 local SECTION = "TeapotReaToolkit"
 
 ---------------------------------------------------------------- settings
@@ -611,7 +611,97 @@ function lib.addBackupTakesFromProject(rppPath)
   return added > 0, table.concat(lines, "\n")
 end
 
--- set active take: 0 = main, 1 = backup
+---------------------------------------------------------------- take switching
+-- Take settings that follow the edit when switching between main and backup
+local TAKE_KEYS = { "D_VOL", "D_PAN", "D_PANLAW", "B_PHASE", "I_CHANMODE", "D_PITCH", "B_PPITCH", "I_PITCHMODE" }
+local ENV_BLOCKS = { VOLENV = true, PANENV = true, MUTEENV = true, PITCHENV = true }
+
+-- split an item chunk into lines and find each take's line range
+-- (take 0 starts after the item's own settings; later takes start at "TAKE")
+local function takeSections(lines)
+  local sections, depth, firstTakeLine = {}, 0, nil
+  local cur = nil
+  for i, l in ipairs(lines) do
+    local t = l:match("^%s*(.-)%s*$")
+    if depth == 1 and (t == "TAKE" or t:match("^TAKE%s")) then
+      if cur then cur.last = i - 1 end
+      cur = { first = i + 1 }
+      sections[#sections + 1] = cur
+    elseif depth == 1 and not cur and (t:match("^NAME%s") or t:match("^VOLPAN%s") or t:match("^<SOURCE")) then
+      cur = { first = i }
+      sections[#sections + 1] = cur
+    end
+    if t:sub(1, 1) == "<" then depth = depth + 1
+    elseif t == ">" then
+      depth = depth - 1
+      if depth == 0 and cur then cur.last = i - 1 end
+    end
+  end
+  return sections
+end
+
+-- depth-1 blocks inside a section: list of { name, first, last }
+local function blocksIn(lines, sec)
+  local out, depth, open = {}, 0, nil
+  for i = sec.first, sec.last do
+    local t = lines[i]:match("^%s*(.-)%s*$")
+    if t:sub(1, 1) == "<" then
+      if depth == 0 then open = { name = t:match("^<(%S+)"), first = i } end
+      depth = depth + 1
+    elseif t == ">" then
+      depth = depth - 1
+      if depth == 0 and open then open.last = i; out[#out + 1] = open; open = nil end
+    end
+  end
+  return out
+end
+
+-- copy take volume, pan, phase, channel mode, pitch and take envelopes
+-- from one take to another take of the same item
+function lib.syncTake(item, fromIdx, toIdx)
+  local from, to = reaper.GetTake(item, fromIdx), reaper.GetTake(item, toIdx)
+  if not from or not to or from == to then return end
+  for _, k in ipairs(TAKE_KEYS) do
+    reaper.SetMediaItemTakeInfo_Value(to, k, reaper.GetMediaItemTakeInfo_Value(from, k))
+  end
+
+  local ok, chunk = reaper.GetItemStateChunk(item, "", false)
+  if not ok then return end
+  local lines = {}
+  for l in (chunk .. "\n"):gmatch("([^\r\n]*)\r?\n") do lines[#lines + 1] = l end
+  local secs = takeSections(lines)
+  local sf, st = secs[fromIdx + 1], secs[toIdx + 1]
+  if not sf or not st then return end
+
+  local srcEnv, dstEnv, dstSourceEnd = {}, {}, nil
+  for _, b in ipairs(blocksIn(lines, sf)) do
+    if ENV_BLOCKS[b.name] then
+      for i = b.first, b.last do
+        local l = lines[i]
+        if l:match("^%s*EGUID%s") then l = l:gsub("{.-}", reaper.genGuid("")) end
+        srcEnv[#srcEnv + 1] = l
+      end
+    end
+  end
+  for _, b in ipairs(blocksIn(lines, st)) do
+    if ENV_BLOCKS[b.name] then dstEnv[#dstEnv + 1] = b end
+    if b.name == "SOURCE" then dstSourceEnd = b.last end
+  end
+  if #srcEnv == 0 and #dstEnv == 0 then return end
+  if not dstSourceEnd then return end
+
+  local drop = {}
+  for _, b in ipairs(dstEnv) do for i = b.first, b.last do drop[i] = true end end
+  local out = {}
+  for i, l in ipairs(lines) do
+    if not drop[i] then out[#out + 1] = l end
+    if i == dstSourceEnd then for _, e in ipairs(srcEnv) do out[#out + 1] = e end end
+  end
+  reaper.SetItemStateChunk(item, table.concat(out, "\n"), false)
+end
+
+-- set active take: 0 = main, 1 = backup. Settings of the take you were on
+-- (volume, pan, envelopes...) carry over to the take you switch to.
 function lib.setActiveTakeIndex(index)
   local items = lib.scopeItems()
   reaper.Undo_BeginBlock()
@@ -619,6 +709,8 @@ function lib.setActiveTakeIndex(index)
   local n = 0
   for _, it in ipairs(items) do
     if reaper.CountTakes(it) > index then
+      local cur = math.floor(reaper.GetMediaItemInfo_Value(it, "I_CURTAKE"))
+      if cur ~= index then lib.syncTake(it, cur, index) end
       reaper.SetActiveTake(reaper.GetTake(it, index))
       n = n + 1
     end

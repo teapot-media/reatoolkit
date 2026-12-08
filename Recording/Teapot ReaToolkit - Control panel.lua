@@ -1,10 +1,10 @@
 --[[
 @description Teapot ReaToolkit: two-machine recording, backup takes and EDL tools
 @author Maxim Gamble
-@version 1.3.1
+@version 1.3.2
 @changelog
-  Show/hide inactive takes icon is now an eye, struck through while inactive takes are hidden.
-  Toolbar icons refresh automatically after an update when the control panel starts.
+  Main takes / Backup takes now carry the take settings over to the take you switch to:
+  take volume, pan, phase, channel mode, pitch, and take volume, pan, mute and pitch envelopes.
   Show/hide inactive takes: new button on the editor toolbar (run Setup again to add it)
   and a checkbox in the panel. Uses REAPER's "Show all takes in lanes" option.
 @provides

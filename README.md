@@ -105,7 +105,11 @@ Teapot Media colours (#394053, #848fa5, #fbfbff, #f4d4e9, #f51aa4).
   recordings, checks the readings agree within 0.5 ms, and shifts every backup
   take by that one amount. It changes nothing if the readings disagree.
 - **Switch to main takes / Switch to backup takes**: selected items, or every
-  item when nothing is selected.
+  item when nothing is selected. The take you switch to gets the settings of the
+  take you were on: take volume, pan, phase, channel mode, pitch, and take
+  volume, pan, mute and pitch envelopes. Item volume, fades and splits belong to
+  the item and are kept anyway. REAPER's own take switching (the T key, clicking a
+  take) doesn't carry these over, so use these actions; you can give them shortcuts.
 - **Show/hide inactive takes**: toolbar button and panel checkbox for REAPER's
   "Show all takes in lanes" option, so the backup take is visible under the main one.
 - **Import EDL / Export region EDL**: your EDL scripts. Import now uses the
