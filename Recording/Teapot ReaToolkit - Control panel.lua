@@ -1,12 +1,10 @@
 --[[
 @description Teapot ReaToolkit: two-machine recording, backup takes and EDL tools
 @author Maxim Gamble
-@version 1.2.0
+@version 1.3.0
 @changelog
-  New Setup window (replaces "Install toolbars"): dropdowns for role and toolbar,
-  connection settings for each role, toolbars optional, startup option.
-  Setup opens automatically the first time the control panel runs on a machine,
-  and from Settings > Run setup in the panel.
+  Show/hide inactive takes: new button on the editor toolbar (run Setup again to add it)
+  and a checkbox in the panel. Uses REAPER's "Show all takes in lanes" option.
 @provides
   [nomain] Teapot ReaToolkit/TeapotReaToolkit_lib.lua
   [main] Teapot ReaToolkit/Teapot ReaToolkit - Send project to backup.lua
@@ -27,6 +25,9 @@
   [nomain] Teapot ReaToolkit/icons/teapot_rt_add_takes.png
   [nomain] Teapot ReaToolkit/icons/teapot_rt_agent.png
   [nomain] Teapot ReaToolkit/icons/teapot_rt_align.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_take_lanes.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_take_lanes.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_take_lanes.png
   [nomain] Teapot ReaToolkit/icons/teapot_rt_backup_takes.png
   [nomain] Teapot ReaToolkit/icons/teapot_rt_export_edl.png
   [nomain] Teapot ReaToolkit/icons/teapot_rt_import_edl.png
@@ -240,6 +241,12 @@ local function drawEditor()
   if button("Main takes", half) then show("Main takes", lib.setActiveTakeIndex(0) .. " items on main") end
   ImGui.SameLine(ctx)
   if button("Backup takes", half) then show("Backup takes", lib.setActiveTakeIndex(1) .. " items on backup") end
+
+  local lanesCmd = lib.takeLanesCommand()
+  if lanesCmd then
+    local on = reaper.GetToggleCommandState(lanesCmd) == 1
+    if ImGui.Checkbox(ctx, "Show inactive takes", on) then reaper.Main_OnCommand(lanesCmd, 0) end
+  end
 
   ImGui.SeparatorText(ctx, "EDL")
   if button("Import EDL...", half) then runFile("Teapot ReaToolkit - Import EDL.lua", "Import EDL") end

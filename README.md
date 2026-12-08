@@ -57,7 +57,7 @@ After changing toolbars, restart REAPER. Setup:
   |---|---|
   | Main recorder | Panel, Send project to backup, Pre-flight check, Record on BOTH, Record on backup only |
   | Backup recorder | Panel, Open project sent from main |
-  | Editor | Panel, Add backup takes, Align backup takes, Main takes, Backup takes, Import EDL, Export region EDL |
+  | Editor | Panel, Add backup takes, Align backup takes, Main takes, Backup takes, Show/hide inactive takes, Import EDL, Export region EDL |
 
 - adds the panel button to the end of the main toolbar, if you have customised the
   main toolbar before (otherwise it tells you how to add it by hand);
@@ -106,6 +106,8 @@ Teapot Media colours (#394053, #848fa5, #fbfbff, #f4d4e9, #f51aa4).
   take by that one amount. It changes nothing if the readings disagree.
 - **Switch to main takes / Switch to backup takes**: selected items, or every
   item when nothing is selected.
+- **Show/hide inactive takes**: toolbar button and panel checkbox for REAPER's
+  "Show all takes in lanes" option, so the backup take is visible under the main one.
 - **Import EDL / Export region EDL**: your EDL scripts. Import now uses the
   project frame rate instead of a fixed 25 fps and accepts drop-frame
   timecode (`;`). Items keep all their takes, so imported edits carry the

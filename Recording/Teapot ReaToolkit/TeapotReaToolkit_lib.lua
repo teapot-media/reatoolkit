@@ -818,6 +818,38 @@ function lib.alignBackupTakes(opts)
   return true, table.concat(lines, "\n"), offset
 end
 
+---------------------------------------------------------------- native actions
+local function actionName(id)
+  if reaper.CF_GetCommandText then return reaper.CF_GetCommandText(0, id) or "" end
+  local ok, name = pcall(reaper.kbd_getTextFromCmd, id, 0)
+  if ok and name then return name end
+  ok, name = pcall(reaper.kbd_getTextFromCmd, id, nil)
+  return ok and name or ""
+end
+
+-- finds a main-section action whose name contains `fragment` (case-insensitive);
+-- checks `guess` first, then scans the native ID range
+local nativeCache = {}
+function lib.findNativeAction(fragment, guess)
+  if nativeCache[fragment] then return nativeCache[fragment] end
+  local frag = fragment:lower()
+  local function hit(id) return actionName(id):lower():find(frag, 1, true) ~= nil end
+  local found
+  if guess and hit(guess) then found = guess
+  else
+    for id = 40000, 43999 do
+      if hit(id) then found = id; break end
+    end
+  end
+  nativeCache[fragment] = found or guess
+  return nativeCache[fragment]
+end
+
+-- "show all takes in lanes": inactive takes visible above/below the active one
+function lib.takeLanesCommand()
+  return lib.findNativeAction("show all takes in lanes", 40435)
+end
+
 ---------------------------------------------------------------- output
 function lib.report(title, text)
   reaper.ShowConsoleMsg("\n== Teapot ReaToolkit: " .. title .. " ==\n" .. text .. "\n")

@@ -53,6 +53,7 @@ local LAYOUTS = {
     SEP,
     A("Switch to main takes", "main_takes", "Main takes"),
     A("Switch to backup takes", "backup_takes", "Backup takes"),
+    { native = "take_lanes", icon = "take_lanes", text = "Show/hide inactive takes" },
     SEP,
     A("Import EDL", "import_edl", "Import EDL"),
     A("Export region EDL", "export_edl", "Export region EDL"),
@@ -129,6 +130,10 @@ local function copyIcons()
 end
 
 local function commandId(it)
+  if it.native == "take_lanes" then
+    local id = lib.takeLanesCommand()
+    return id and tostring(id)
+  end
   local path = it.path or (HERE .. it.file)
   if not reaper.file_exists(path) then return nil end
   local id = reaper.AddRemoveReaScript(true, 0, path, true)

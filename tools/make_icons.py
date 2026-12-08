@@ -141,6 +141,13 @@ def g_backup_takes(pen, fg, ac, tile):
     pen.rect(5, 16.5, 25, 22.5, fill=ac, r=1.4)
 
 
+def g_take_lanes(pen, fg, ac, tile):
+    # active take on top, inactive takes revealed below
+    pen.rect(5, 5.5, 25, 10.5, fill=fg, r=1.4)
+    pen.rect(5, 13, 25, 17.5, outline=ac, width=1.4, r=1.4)
+    pen.rect(5, 20, 25, 24.5, outline=ac, width=1.4, r=1.4)
+
+
 def g_import_edl(pen, fg, ac, tile):
     doc(pen, 13, 6.5, 24, 23.5, fg, tile)
     arrow(pen, 3.5, 15, 16, 15, ac, 2.6, 4.6)
@@ -155,7 +162,7 @@ GLYPHS = {
     "send": g_send, "preflight": g_preflight, "record_both": g_record_both,
     "record_backup": g_record_backup, "open_from_main": g_open_from_main, "agent": g_agent,
     "add_takes": g_add_takes, "align": g_align, "main_takes": g_main_takes,
-    "backup_takes": g_backup_takes, "import_edl": g_import_edl, "export_edl": g_export_edl,
+    "backup_takes": g_backup_takes, "take_lanes": g_take_lanes, "import_edl": g_import_edl, "export_edl": g_export_edl,
 }
 
 
