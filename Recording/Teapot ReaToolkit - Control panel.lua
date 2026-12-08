@@ -1,0 +1,270 @@
+--[[
+@description Teapot ReaToolkit: two-machine recording, backup takes and EDL tools
+@author Maxim Gamble
+@version 1.0.0
+@changelog
+  Initial release: control panel, send project to backup, record on both,
+  pre-flight check, backup agent, add/align/switch backup takes, EDL import/export.
+@provides
+  [nomain] Teapot ReaToolkit/TeapotReaToolkit_lib.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Send project to backup.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Record on both machines.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Record on backup only.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Pre-flight check.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Backup agent (background).lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Open project sent from main.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Add backup takes from backup project.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Align backup takes by audio.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Switch to main takes.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Switch to backup takes.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Merge selected backup tracks into takes.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Copy backup takes to edited items.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Import EDL.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Export region EDL.lua
+@about
+  # Teapot ReaToolkit
+
+  Tools for recording on a main and a backup Reaper machine at the same time
+  (both chasing LTC, both on Dante), then editing with the backup available
+  as a second take on every item.
+
+  - Main recorder: send a BACKUP copy of the project to the backup Mac,
+    run a pre-flight check, and start recording on both machines. Stop is
+    never linked.
+  - Backup recorder: publishes its settings for the pre-flight check and
+    opens projects sent from the main Mac.
+  - Editor: add backup takes to every source and edited item from the
+    BACKUP project, align them by audio, switch between main and backup,
+    import and export EDLs.
+
+  The control panel needs ReaImGui (ReaTeam Extensions repository).
+  Every function is also available as a separate action.
+--]]
+
+local DIR = ({ reaper.get_action_context() })[2]:match("^(.*[/\\])")
+local SUB = DIR .. "Teapot ReaToolkit/"
+local lib = dofile(SUB .. "TeapotReaToolkit_lib.lua")
+
+if not reaper.ImGui_GetBuiltinPath then
+  reaper.ShowMessageBox(
+    "The Teapot ReaToolkit panel needs ReaImGui.\n\nExtensions > ReaPack > Browse packages, search for \"ReaImGui\", " ..
+    "install it and restart Reaper.\n\nAll Teapot ReaToolkit functions are also in the Actions list.",
+    "Teapot ReaToolkit", 0)
+  return
+end
+package.path = reaper.ImGui_GetBuiltinPath() .. "/?.lua"
+local ImGui = require "imgui" "0.9.3"
+
+local ctx = ImGui.CreateContext("Teapot ReaToolkit")
+local GREEN, AMBER, RED, GREY = 0x6BCB77FF, 0xFFC857FF, 0xFF6B6BFF, 0x9A9A9AFF
+local LEVEL_COL = { ok = GREEN, warn = AMBER, error = RED }
+
+local st = {
+  backup = nil, backupErr = nil, lastPoll = -10, lastPublish = -10,
+  preflight = nil, logTitle = "", log = "", reportOnly = false,
+}
+
+local function show(title, text)
+  st.logTitle, st.log = title, text or ""
+  lib.report(title, st.log)
+end
+
+local function runFile(name)
+  local ok, err = pcall(dofile, SUB .. name)
+  if not ok then show(name, "Error: " .. tostring(err)) end
+end
+
+local function button(label, w)
+  return ImGui.Button(ctx, label, w or -1, 0)
+end
+
+---------------------------------------------------------------- sections
+local function drawMain()
+  -- backup status
+  ImGui.SeparatorText(ctx, "Backup machine")
+  if lib.get("backup_host") == "" then
+    ImGui.TextColored(ctx, AMBER, "Set the backup host in Settings.")
+  elseif st.backup then
+    local b = st.backup
+    local col = b.recording and RED or GREEN
+    ImGui.TextColored(ctx, col, "Connected, " .. (lib.PLAYSTATE[b.playstate] or "?"))
+    local localArmed = #lib.localArmedTracks()
+    local armedCol = (#b.armed == localArmed) and GREEN or AMBER
+    ImGui.TextColored(ctx, armedCol, string.format("Armed tracks: backup %d, main %d", #b.armed, localArmed))
+    if b.agent and b.agent.proj then ImGui.Text(ctx, "Project: " .. b.agent.proj)
+    else ImGui.TextColored(ctx, GREY, "Agent not running on backup") end
+  elseif st.backupErr then
+    ImGui.TextColored(ctx, RED, "Not reachable: " .. st.backupErr)
+  else
+    ImGui.TextColored(ctx, GREY, "Checking...")
+  end
+
+  ImGui.SeparatorText(ctx, "Before recording")
+  if button("Send project to backup") then
+    local _, msg = lib.sendProjectToBackup()
+    show("Send project to backup", msg)
+  end
+  if button("Pre-flight check") then
+    st.preflight = lib.preflight()
+  end
+  if st.preflight then
+    for _, r in ipairs(st.preflight) do
+      ImGui.TextColored(ctx, LEVEL_COL[r.level] or GREY, (r.level == "ok" and "OK  " or "!!  ") .. r.text)
+    end
+  end
+
+  ImGui.SeparatorText(ctx, "Recording (stop is never linked)")
+  local recLocal = lib.localIsRecording()
+  local recBackup = st.backup and st.backup.recording
+  ImGui.BeginDisabled(ctx, recLocal and recBackup)
+  if button("Record on BOTH machines") then
+    local ok, msg = lib.recordBoth()
+    show("Record on both", msg)
+    st.lastPoll = -10
+  end
+  ImGui.EndDisabled(ctx)
+  ImGui.BeginDisabled(ctx, recBackup)
+  if button("Record on backup only") then
+    local _, msg = lib.recordBackup()
+    show("Record on backup", msg)
+    st.lastPoll = -10
+  end
+  ImGui.EndDisabled(ctx)
+end
+
+local function drawBackup()
+  ImGui.SeparatorText(ctx, "This is the backup machine")
+  ImGui.TextColored(ctx, GREEN, "Publishing settings for the main machine while this panel is open.")
+  ImGui.TextWrapped(ctx, "Run \"Teapot ReaToolkit - Backup agent (background)\" to do this with the panel closed.")
+
+  ImGui.SeparatorText(ctx, "Projects from the main machine")
+  local path, key = lib.pendingInboxProject()
+  if not path then
+    ImGui.TextColored(ctx, GREY, lib.get("inbox_folder") == "" and "Set the inbox folder in Settings."
+      or "Nothing received yet.")
+  else
+    local opened = reaper.GetExtState("TeapotReaToolkit", "last_opened") == key
+    ImGui.TextColored(ctx, opened and GREY or AMBER, (opened and "Opened: " or "New: ") .. lib.baseName(path))
+    ImGui.BeginDisabled(ctx, lib.localIsRecording())
+    if button(opened and "Open it again" or "Open project from main") then
+      local _, msg = lib.openInboxProject(true)
+      show("Open project from main", msg)
+    end
+    ImGui.EndDisabled(ctx)
+  end
+end
+
+local function drawEditor()
+  local nSel = reaper.CountSelectedMediaItems(0)
+  ImGui.TextColored(ctx, GREY, nSel > 0 and string.format("Working on %d selected items", nSel)
+    or "Working on every item (nothing selected)")
+
+  ImGui.SeparatorText(ctx, "Backup takes")
+  if button("Add backup takes from BACKUP project...") then
+    local lastDir = reaper.GetExtState("TeapotReaToolkit", "last_backup_dir")
+    local ok, path = reaper.GetUserFileNameForRead(lastDir, "Choose the BACKUP project (.rpp)", "rpp")
+    if ok then
+      reaper.SetExtState("TeapotReaToolkit", "last_backup_dir", lib.dirOf(path), true)
+      local added, msg = lib.addBackupTakesFromProject(path)
+      if added then
+        local _, amsg = lib.alignBackupTakes({ apply = true })
+        msg = msg .. "\n\n" .. amsg
+      end
+      show("Add backup takes", msg)
+    end
+  end
+  if button(st.reportOnly and "Measure offset (report only)" or "Align backup takes by audio") then
+    local _, msg = lib.alignBackupTakes({ apply = not st.reportOnly })
+    show("Align backup takes", msg)
+  end
+  local _, ro = ImGui.Checkbox(ctx, "Report only", st.reportOnly)
+  st.reportOnly = ro
+
+  local half = (ImGui.GetContentRegionAvail(ctx) - 8) / 2
+  if button("Main takes", half) then show("Main takes", lib.setActiveTakeIndex(0) .. " items on main") end
+  ImGui.SameLine(ctx)
+  if button("Backup takes", half) then show("Backup takes", lib.setActiveTakeIndex(1) .. " items on backup") end
+
+  ImGui.SeparatorText(ctx, "EDL")
+  if button("Import EDL...", half) then runFile("Teapot ReaToolkit - Import EDL.lua") end
+  ImGui.SameLine(ctx)
+  if button("Export region EDL", half) then runFile("Teapot ReaToolkit - Export region EDL.lua") end
+
+  if ImGui.CollapsingHeader(ctx, "Older tools") then
+    if button("Merge selected backup tracks into takes") then runFile("Teapot ReaToolkit - Merge selected backup tracks into takes.lua") end
+    if button("Copy backup takes to edited items") then runFile("Teapot ReaToolkit - Copy backup takes to edited items.lua") end
+  end
+end
+
+local function inputSetting(label, key, flags)
+  local changed, v = ImGui.InputText(ctx, label, lib.get(key), flags or 0)
+  if changed then lib.set(key, v) end
+end
+
+local function drawSettings()
+  if not ImGui.CollapsingHeader(ctx, "Settings (this machine)") then return end
+  ImGui.TextColored(ctx, GREY, "Main recorder")
+  inputSetting("Backup host / IP", "backup_host")
+  inputSetting("Web remote port", "backup_port")
+  inputSetting("Web remote user", "web_user")
+  inputSetting("Web remote password", "web_pass", ImGui.InputTextFlags_Password)
+  inputSetting("Send folder", "send_folder")
+  local _, poll = ImGui.Checkbox(ctx, "Show backup status (checks every 2 s)", lib.get("poll_backup") == "1")
+  lib.set("poll_backup", poll and "1" or "0")
+  ImGui.TextColored(ctx, GREY, "Backup recorder")
+  inputSetting("Inbox folder", "inbox_folder")
+  ImGui.TextColored(ctx, GREY, "Naming and alignment")
+  inputSetting("Replace in name", "rename_from")
+  inputSetting("With", "rename_to")
+  inputSetting("Max offset searched (s)", "max_lag")
+  inputSetting("Readings must agree within (ms)", "tolerance_ms")
+end
+
+---------------------------------------------------------------- main loop
+local ROLES = { { "main", "Main recorder" }, { "backup", "Backup recorder" }, { "editor", "Editor" } }
+
+local function loop()
+  local role = lib.get("role")
+  local now = reaper.time_precise()
+
+  if role == "backup" and now - st.lastPublish >= 1 then
+    st.lastPublish = now
+    lib.publishStatus()
+  end
+  if role == "main" and lib.get("poll_backup") == "1" and lib.get("backup_host") ~= ""
+     and now - st.lastPoll >= 2 then
+    st.lastPoll = now
+    st.backup, st.backupErr = lib.fetchBackupState(0.4)
+  end
+
+  ImGui.SetNextWindowSize(ctx, 440, 620, ImGui.Cond_FirstUseEver)
+  local visible, open = ImGui.Begin(ctx, "Teapot ReaToolkit", true)
+  if visible then
+    for i, r in ipairs(ROLES) do
+      if i > 1 then ImGui.SameLine(ctx) end
+      if ImGui.RadioButton(ctx, r[2], role == r[1]) then lib.set("role", r[1]) end
+    end
+    ImGui.Spacing(ctx)
+
+    if role == "main" then drawMain()
+    elseif role == "backup" then drawBackup()
+    else drawEditor() end
+
+    ImGui.Spacing(ctx)
+    drawSettings()
+
+    if st.log ~= "" then
+      ImGui.SeparatorText(ctx, st.logTitle)
+      ImGui.TextWrapped(ctx, st.log)
+    end
+    ImGui.End(ctx)
+  end
+
+  if open then
+    reaper.defer(loop)
+  elseif lib.get("role") == "backup" then
+    reaper.DeleteExtState("TeapotReaToolkit", "status", false)
+  end
+end
+
+reaper.defer(loop)

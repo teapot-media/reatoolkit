@@ -1,0 +1,36 @@
+# Rebuilds index.xml with reapack-index on every push to main and commits it.
+name: Update ReaPack index
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["index.xml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # reapack-index reads the git history
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Install reapack-index
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc cmake pkg-config libssl-dev
+          gem install reapack-index --no-document
+
+      - name: Build and commit index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          reapack-index --commit
+          git push
