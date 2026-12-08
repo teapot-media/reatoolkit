@@ -1,10 +1,9 @@
 --[[
 @description Teapot ReaToolkit: two-machine recording, backup takes and EDL tools
 @author Maxim Gamble
-@version 1.0.0
+@version 1.0.1
 @changelog
-  Initial release: control panel, send project to backup, record on both,
-  pre-flight check, backup agent, add/align/switch backup takes, EDL import/export.
+  Control panel shows results in the panel instead of opening the ReaScript console.
 @provides
   [nomain] Teapot ReaToolkit/TeapotReaToolkit_lib.lua
   [main] Teapot ReaToolkit/Teapot ReaToolkit - Send project to backup.lua
@@ -64,14 +63,21 @@ local st = {
   preflight = nil, logTitle = "", log = "", reportOnly = false,
 }
 
+-- results are shown in the panel, not the ReaScript console
 local function show(title, text)
   st.logTitle, st.log = title, text or ""
-  lib.report(title, st.log)
 end
 
-local function runFile(name)
+-- run one of the package's scripts, capturing anything it prints to the console
+local function runFile(name, title)
+  local captured = {}
+  local consoleMsg = reaper.ShowConsoleMsg
+  reaper.ShowConsoleMsg = function(s) captured[#captured + 1] = tostring(s) end
   local ok, err = pcall(dofile, SUB .. name)
-  if not ok then show(name, "Error: " .. tostring(err)) end
+  reaper.ShowConsoleMsg = consoleMsg
+  local text = table.concat(captured):gsub("^%s+", ""):gsub("%s+$", "")
+  if not ok then text = text .. (text ~= "" and "\n\n" or "") .. "Error: " .. tostring(err) end
+  if text ~= "" then show(title or name, text) end
 end
 
 local function button(label, w)
@@ -186,13 +192,13 @@ local function drawEditor()
   if button("Backup takes", half) then show("Backup takes", lib.setActiveTakeIndex(1) .. " items on backup") end
 
   ImGui.SeparatorText(ctx, "EDL")
-  if button("Import EDL...", half) then runFile("Teapot ReaToolkit - Import EDL.lua") end
+  if button("Import EDL...", half) then runFile("Teapot ReaToolkit - Import EDL.lua", "Import EDL") end
   ImGui.SameLine(ctx)
-  if button("Export region EDL", half) then runFile("Teapot ReaToolkit - Export region EDL.lua") end
+  if button("Export region EDL", half) then runFile("Teapot ReaToolkit - Export region EDL.lua", "Export region EDL") end
 
   if ImGui.CollapsingHeader(ctx, "Older tools") then
-    if button("Merge selected backup tracks into takes") then runFile("Teapot ReaToolkit - Merge selected backup tracks into takes.lua") end
-    if button("Copy backup takes to edited items") then runFile("Teapot ReaToolkit - Copy backup takes to edited items.lua") end
+    if button("Merge selected backup tracks into takes") then runFile("Teapot ReaToolkit - Merge selected backup tracks into takes.lua", "Merge backup tracks") end
+    if button("Copy backup takes to edited items") then runFile("Teapot ReaToolkit - Copy backup takes to edited items.lua", "Copy backup takes") end
   end
 end
 
