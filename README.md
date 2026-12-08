@@ -17,6 +17,9 @@ redoing anything.
 
 ## One-time setup
 
+On each machine, run **Teapot ReaToolkit - Control panel** and pick the
+machine's role at the top. Settings are saved per machine.
+
 **Backup Mac**
 - Preferences > Control/OSC/web > Add > Web browser interface. Set a port
   (8080 is the default in Teapot ReaToolkit) and, if you like, a username and password.
