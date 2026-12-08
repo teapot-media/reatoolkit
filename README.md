@@ -17,8 +17,11 @@ redoing anything.
 
 ## One-time setup
 
-On each machine, run **Teapot ReaToolkit - Control panel** and pick the
-machine's role at the top. Settings are saved per machine.
+On each machine, run **Teapot ReaToolkit - Control panel**. The first time it runs,
+the **Setup** window opens: choose the machine's role, fill in its connection
+settings, and choose whether to install toolbars. Settings are saved per machine.
+Run setup again any time from the panel (Settings > Run setup) or the Actions list
+(**Teapot ReaToolkit - Setup**).
 
 **Backup Mac**
 - Preferences > Control/OSC/web > Add > Web browser interface. Set a port
@@ -44,10 +47,11 @@ machine's role at the top. Settings are saved per machine.
 
 ## Toolbars
 
-Run **Teapot ReaToolkit - Install toolbars** on each machine, then restart REAPER. It:
+Setup can install toolbars for you (choose "Don't install a toolbar" to skip this).
+After changing toolbars, restart REAPER. Setup:
 
 - copies the Teapot icons into REAPER's toolbar icon folders (100%, 150% and 200%);
-- fills a floating toolbar (16 unless you choose another) with this machine's actions:
+- fills the floating toolbar you choose (16 by default) with this machine's actions:
 
   | Machine | Buttons |
   |---|---|

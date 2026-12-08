@@ -1,14 +1,12 @@
 --[[
 @description Teapot ReaToolkit: two-machine recording, backup takes and EDL tools
 @author Maxim Gamble
-@version 1.1.0
+@version 1.2.0
 @changelog
-  Toolbar button for the control panel with the Teapot logo and a status light:
-  lit when the recording machines are in step, blinking when something needs attention.
-  The panel keeps monitoring when its window is closed; the toolbar button shows and hides it.
-  New action "Install toolbars": Teapot-styled floating toolbar for this machine's role,
-  panel button on the main toolbar, optional start with REAPER.
-  Panel buttons use the Teapot Media colours.
+  New Setup window (replaces "Install toolbars"): dropdowns for role and toolbar,
+  connection settings for each role, toolbars optional, startup option.
+  Setup opens automatically the first time the control panel runs on a machine,
+  and from Settings > Run setup in the panel.
 @provides
   [nomain] Teapot ReaToolkit/TeapotReaToolkit_lib.lua
   [main] Teapot ReaToolkit/Teapot ReaToolkit - Send project to backup.lua
@@ -25,7 +23,7 @@
   [main] Teapot ReaToolkit/Teapot ReaToolkit - Copy backup takes to edited items.lua
   [main] Teapot ReaToolkit/Teapot ReaToolkit - Import EDL.lua
   [main] Teapot ReaToolkit/Teapot ReaToolkit - Export region EDL.lua
-  [main] Teapot ReaToolkit/Teapot ReaToolkit - Install toolbars.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Setup.lua
   [nomain] Teapot ReaToolkit/icons/teapot_rt_add_takes.png
   [nomain] Teapot ReaToolkit/icons/teapot_rt_agent.png
   [nomain] Teapot ReaToolkit/icons/teapot_rt_align.png
@@ -100,6 +98,13 @@ package.path = reaper.ImGui_GetBuiltinPath() .. "/?.lua"
 local ImGui = require "imgui" "0.9.3"
 
 local ctx = ImGui.CreateContext("Teapot ReaToolkit")
+
+local function openSetup()
+  local ok, err = pcall(dofile, SUB .. "Teapot ReaToolkit - Setup.lua")
+  if not ok then reaper.ShowMessageBox("Could not open setup:\n" .. tostring(err), "Teapot ReaToolkit", 0) end
+end
+-- first run on this machine: open setup alongside the panel
+if lib.get("setup_done") ~= "1" then openSetup() end
 local GREEN, AMBER, RED, GREY = 0x6BCB77FF, 0xFFC857FF, 0xFF6B6BFF, 0x9A9A9AFF
 local LEVEL_COL = { ok = GREEN, warn = AMBER, error = RED }
 
@@ -254,6 +259,8 @@ end
 
 local function drawSettings()
   if not ImGui.CollapsingHeader(ctx, "Settings (this machine)") then return end
+  if button("Run setup (role, connection, toolbars)...") then openSetup() end
+  ImGui.Spacing(ctx)
   ImGui.TextColored(ctx, GREY, "Main recorder")
   inputSetting("Backup host / IP", "backup_host")
   inputSetting("Web remote port", "backup_port")
