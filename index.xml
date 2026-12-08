@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<index version="1" commit="f29481edf3213a5e973d904f39671617e8ed562b">
+  <category name="Recording">
+    <reapack name="Teapot ReaToolkit - Control panel.lua" type="script" desc="Teapot ReaToolkit: two-machine recording, backup takes and EDL tools">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Teapot ReaToolkit\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Tools for recording on a main and a backup Reaper machine at the same time (both chasing LTC, both on Dante), then editing with the backup available as a second take on every item.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Main recorder: send a BACKUP copy of the project to the backup Mac, run a pre-flight check, and start recording on both machines. Stop is never linked.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Backup recorder: publishes its settings for the pre-flight check and opens projects sent from the main Mac.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Editor: add backup takes to every source and edited item from the BACKUP project, align them by audio, switch between main and backup, import and export EDLs.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 The control panel needs ReaImGui (ReaTeam Extensions repository). Every function is also available as a separate action.\par}
+}
+]]></description>
+      </metadata>
+      <version name="1.0.0" author="Maxim Gamble" time="2026-12-08T16:05:07Z">
+        <changelog><![CDATA[Initial release: control panel, send project to backup, record on both,
+pre-flight check, backup agent, add/align/switch backup takes, EDL import/export.]]></changelog>
+        <source main="main">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit%20-%20Control%20panel.lua</source>
+        <source file="Teapot ReaToolkit/TeapotReaToolkit_lib.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/TeapotReaToolkit_lib.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Send project to backup.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Send%20project%20to%20backup.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Record on both machines.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Record%20on%20both%20machines.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Record on backup only.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Record%20on%20backup%20only.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Pre-flight check.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Pre-flight%20check.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Backup agent (background).lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Backup%20agent%20(background).lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Open project sent from main.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Open%20project%20sent%20from%20main.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Add backup takes from backup project.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Add%20backup%20takes%20from%20backup%20project.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Align backup takes by audio.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Align%20backup%20takes%20by%20audio.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Switch to main takes.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Switch%20to%20main%20takes.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Switch to backup takes.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Switch%20to%20backup%20takes.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Merge selected backup tracks into takes.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Merge%20selected%20backup%20tracks%20into%20takes.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Copy backup takes to edited items.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Copy%20backup%20takes%20to%20edited%20items.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Import EDL.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Import%20EDL.lua</source>
+        <source main="main" file="Teapot ReaToolkit/Teapot ReaToolkit - Export region EDL.lua">https://github.com/teapot-media/reatoolkit/raw/f29481edf3213a5e973d904f39671617e8ed562b/Recording/Teapot%20ReaToolkit/Teapot%20ReaToolkit%20-%20Export%20region%20EDL.lua</source>
+      </version>
+    </reapack>
+  </category>
+</index>
