@@ -15,10 +15,6 @@ redoing anything.
    `https://github.com/teapot-media/reatoolkit/raw/main/index.xml`
 3. Browse packages, search "Teapot ReaToolkit", install.
 
-Do this on all three machines (the main Mac, the backup Mac and the Windows
-editor), then run **Teapot ReaToolkit - Control panel** on each one and pick its role at
-the top. Settings are saved per machine.
-
 ## One-time setup
 
 **Backup Mac**
