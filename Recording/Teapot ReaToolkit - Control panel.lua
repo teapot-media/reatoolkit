@@ -1,8 +1,10 @@
 --[[
 @description Teapot ReaToolkit: two-machine recording, backup takes and EDL tools
 @author Maxim Gamble
-@version 1.3.0
+@version 1.3.1
 @changelog
+  Show/hide inactive takes icon is now an eye, struck through while inactive takes are hidden.
+  Toolbar icons refresh automatically after an update when the control panel starts.
   Show/hide inactive takes: new button on the editor toolbar (run Setup again to add it)
   and a checkbox in the panel. Uses REAPER's "Show all takes in lanes" option.
 @provides
@@ -105,7 +107,9 @@ local function openSetup()
   if not ok then reaper.ShowMessageBox("Could not open setup:\n" .. tostring(err), "Teapot ReaToolkit", 0) end
 end
 -- first run on this machine: open setup alongside the panel
-if lib.get("setup_done") ~= "1" then openSetup() end
+if lib.get("setup_done") ~= "1" then openSetup()
+-- after an update, refresh the toolbar icons that setup installed
+elseif lib.get("icons_version") ~= lib.VERSION and lib.get("setup_toolbar") ~= "0" then lib.installIcons() end
 local GREEN, AMBER, RED, GREY = 0x6BCB77FF, 0xFFC857FF, 0xFF6B6BFF, 0x9A9A9AFF
 local LEVEL_COL = { ok = GREEN, warn = AMBER, error = RED }
 

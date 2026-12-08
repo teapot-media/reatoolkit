@@ -110,24 +110,7 @@ local function toolbarContentsCached(n)
 end
 
 ---------------------------------------------------------------- install
-local function copyIcons()
-  local copied = 0
-  for _, sub in ipairs({ "", "150/", "200/" }) do
-    local dst = RES .. "/Data/toolbar_icons/" .. sub
-    reaper.RecursiveCreateDirectory(dst, 0)
-    local i = 0
-    while true do
-      local fn = reaper.EnumerateFiles(HERE .. "icons/" .. sub, i)
-      if not fn then break end
-      if fn:match("^teapot_rt_.*%.png$") then
-        local data = lib.readFile(HERE .. "icons/" .. sub .. fn)
-        if data and lib.writeFile(dst .. fn, data) then copied = copied + 1 end
-      end
-      i = i + 1
-    end
-  end
-  return copied
-end
+local copyIcons = lib.installIcons
 
 local function commandId(it)
   if it.native == "take_lanes" then

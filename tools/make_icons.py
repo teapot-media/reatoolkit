@@ -142,10 +142,19 @@ def g_backup_takes(pen, fg, ac, tile):
 
 
 def g_take_lanes(pen, fg, ac, tile):
-    # active take on top, inactive takes revealed below
-    pen.rect(5, 5.5, 25, 10.5, fill=fg, r=1.4)
-    pen.rect(5, 13, 25, 17.5, outline=ac, width=1.4, r=1.4)
-    pen.rect(5, 20, 25, 24.5, outline=ac, width=1.4, r=1.4)
+    # eye: show / hide inactive takes
+    def almond(cx, cy, hw, hh, n=40):
+        top = [(cx + hw * t, cy - hh * (1 - t * t)) for t in [i / n * 2 - 1 for i in range(n + 1)]]
+        bot = [(cx + hw * t, cy + hh * (1 - t * t)) for t in [1 - i / n * 2 for i in range(n + 1)]]
+        return top + bot
+    pen.poly(almond(15, 15, 11.5, 7.5), fg)
+    pen.poly(almond(15, 15, 9.3, 5.6), tile)
+    pen.circle(15, 15, 4.3, fill=ac)
+    pen.circle(15, 15, 1.7, fill=tile)
+    if not pen.on:
+        # off: inactive takes hidden, so the eye is struck through
+        pen.line([(6.5, 23.5), (23.5, 6.5)], tile, 5.0)
+        pen.line([(6.5, 23.5), (23.5, 6.5)], fg, 2.2)
 
 
 def g_import_edl(pen, fg, ac, tile):
@@ -170,6 +179,7 @@ def tile_frame(px, glyph, state):
     tile, fg, ac = STATES[state]
     big = Image.new("RGBA", (px * SS, px * SS), (0, 0, 0, 0))
     pen = Pen(ImageDraw.Draw(big), px)
+    pen.on = (state == 2)
     pen.rect(1, 1, 29, 29, fill=tile, r=6.5)
     glyph(pen, fg, ac, tile)
     return big.resize((px, px), Image.LANCZOS)

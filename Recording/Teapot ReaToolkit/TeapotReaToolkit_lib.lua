@@ -6,7 +6,7 @@
 ]]
 
 local lib = {}
-lib.VERSION = "1.0.0"
+lib.VERSION = "1.3.1"
 local SECTION = "TeapotReaToolkit"
 
 ---------------------------------------------------------------- settings
@@ -816,6 +816,31 @@ function lib.alignBackupTakes(opts)
   lines[#lines + 1] = apply and string.format("Shifted %d backup takes by %+.3f ms.", count, offset * 1000)
                              or "Report only, nothing changed."
   return true, table.concat(lines, "\n"), offset
+end
+
+---------------------------------------------------------------- toolbar icons
+lib.DIR = debug.getinfo(1, "S").source:match("^@?(.*[/\\])")
+
+-- copies the Teapot icons into REAPER's toolbar icon folders; returns file count
+function lib.installIcons()
+  local res = reaper.GetResourcePath()
+  local copied = 0
+  for _, sub in ipairs({ "", "150/", "200/" }) do
+    local dst = res .. "/Data/toolbar_icons/" .. sub
+    reaper.RecursiveCreateDirectory(dst, 0)
+    local i = 0
+    while true do
+      local fn = reaper.EnumerateFiles(lib.DIR .. "icons/" .. sub, i)
+      if not fn then break end
+      if fn:match("^teapot_rt_.*%.png$") then
+        local data = lib.readFile(lib.DIR .. "icons/" .. sub .. fn)
+        if data and lib.writeFile(dst .. fn, data) then copied = copied + 1 end
+      end
+      i = i + 1
+    end
+  end
+  if copied > 0 then lib.set("icons_version", lib.VERSION) end
+  return copied
 end
 
 ---------------------------------------------------------------- native actions
