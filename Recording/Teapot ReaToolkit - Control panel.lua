@@ -1,9 +1,14 @@
 --[[
 @description Teapot ReaToolkit: two-machine recording, backup takes and EDL tools
 @author Maxim Gamble
-@version 1.0.1
+@version 1.1.0
 @changelog
-  Control panel shows results in the panel instead of opening the ReaScript console.
+  Toolbar button for the control panel with the Teapot logo and a status light:
+  lit when the recording machines are in step, blinking when something needs attention.
+  The panel keeps monitoring when its window is closed; the toolbar button shows and hides it.
+  New action "Install toolbars": Teapot-styled floating toolbar for this machine's role,
+  panel button on the main toolbar, optional start with REAPER.
+  Panel buttons use the Teapot Media colours.
 @provides
   [nomain] Teapot ReaToolkit/TeapotReaToolkit_lib.lua
   [main] Teapot ReaToolkit/Teapot ReaToolkit - Send project to backup.lua
@@ -20,6 +25,46 @@
   [main] Teapot ReaToolkit/Teapot ReaToolkit - Copy backup takes to edited items.lua
   [main] Teapot ReaToolkit/Teapot ReaToolkit - Import EDL.lua
   [main] Teapot ReaToolkit/Teapot ReaToolkit - Export region EDL.lua
+  [main] Teapot ReaToolkit/Teapot ReaToolkit - Install toolbars.lua
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_add_takes.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_agent.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_align.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_backup_takes.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_export_edl.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_import_edl.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_main_takes.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_open_from_main.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_panel.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_preflight.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_record_backup.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_record_both.png
+  [nomain] Teapot ReaToolkit/icons/teapot_rt_send.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_add_takes.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_agent.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_align.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_backup_takes.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_export_edl.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_import_edl.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_main_takes.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_open_from_main.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_panel.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_preflight.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_record_backup.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_record_both.png
+  [nomain] Teapot ReaToolkit/icons/150/teapot_rt_send.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_add_takes.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_agent.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_align.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_backup_takes.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_export_edl.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_import_edl.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_main_takes.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_open_from_main.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_panel.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_preflight.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_record_backup.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_record_both.png
+  [nomain] Teapot ReaToolkit/icons/200/teapot_rt_send.png
 @about
   # Teapot ReaToolkit
 
@@ -226,23 +271,68 @@ local function drawSettings()
   inputSetting("Readings must agree within (ms)", "tolerance_ms")
 end
 
+---------------------------------------------------------------- status light
+--[[
+  The panel keeps running after its window is closed, as a status monitor.
+  Its toolbar button is lit (toggle on) when all is well and blinks when
+  something needs attention:
+    Main recorder:   lit = backup reachable, armed tracks match, and the backup
+                     is recording whenever this machine is. Blinks otherwise.
+    Backup recorder: lit = publishing status for the main machine. Blinks when
+                     a project from the main machine is waiting to be opened.
+    Editor:          lit while the panel is open.
+  Clicking the toolbar button shows or hides the window.
+]]
+local _, _, SEC, CMD = reaper.get_action_context()
+local S = "TeapotReaToolkit"
+local toggleNow = -1
+
+local function setToggle(v)
+  if v ~= toggleNow then
+    toggleNow = v
+    reaper.SetToggleCommandState(SEC, CMD, v)
+    reaper.RefreshToolbar2(SEC, CMD)
+  end
+end
+
+local function statusLevel(role)
+  if role == "main" then
+    if lib.get("backup_host") == "" or lib.get("poll_backup") ~= "1" then return "off" end
+    if not st.backup then return st.backupErr and "problem" or "off" end
+    if lib.localIsRecording() and not st.backup.recording then return "problem" end
+    if #st.backup.armed ~= #lib.localArmedTracks() then return "problem" end
+    return "ok"
+  elseif role == "backup" then
+    local path, key = lib.pendingInboxProject()
+    if path and reaper.GetExtState(S, "last_opened") ~= key then return "problem" end
+    return "ok"
+  end
+  return "off"
+end
+
+-- re-running the action stops this instance and starts a new one (Reaper 7.03+);
+-- the new instance flips the window instead of opening a second panel
+if reaper.set_action_options then reaper.set_action_options(1 | 2) end
+local showWindow = true
+do
+  local t, v = reaper.GetExtState(S, "panel_exit"):match("^([%d%.]+)|(%d)$")
+  if t and math.abs(reaper.time_precise() - tonumber(t)) < 3 then showWindow = (v ~= "1") end
+  if reaper.GetExtState(S, "start_hidden") == "1" then showWindow = false end
+  reaper.DeleteExtState(S, "panel_exit", false)
+  reaper.DeleteExtState(S, "start_hidden", false)
+end
+local quit = false
+
 ---------------------------------------------------------------- main loop
 local ROLES = { { "main", "Main recorder" }, { "backup", "Backup recorder" }, { "editor", "Editor" } }
+local BRAND = {
+  { "Col_Button", 0x394053FF }, { "Col_ButtonHovered", 0x848FA5FF }, { "Col_ButtonActive", 0xF51AA4FF },
+  { "Col_CheckMark", 0xF51AA4FF }, { "Col_Header", 0x394053FF }, { "Col_HeaderHovered", 0x848FA5FF },
+}
 
-local function loop()
-  local role = lib.get("role")
-  local now = reaper.time_precise()
-
-  if role == "backup" and now - st.lastPublish >= 1 then
-    st.lastPublish = now
-    lib.publishStatus()
-  end
-  if role == "main" and lib.get("poll_backup") == "1" and lib.get("backup_host") ~= ""
-     and now - st.lastPoll >= 2 then
-    st.lastPoll = now
-    st.backup, st.backupErr = lib.fetchBackupState(0.4)
-  end
-
+local function drawWindow(role)
+  if not ImGui.ValidatePtr(ctx, "ImGui_Context*") then ctx = ImGui.CreateContext("Teapot ReaToolkit") end
+  for _, c in ipairs(BRAND) do ImGui.PushStyleColor(ctx, ImGui[c[1]], c[2]) end
   ImGui.SetNextWindowSize(ctx, 440, 620, ImGui.Cond_FirstUseEver)
   local visible, open = ImGui.Begin(ctx, "Teapot ReaToolkit", true)
   if visible then
@@ -258,6 +348,10 @@ local function loop()
 
     ImGui.Spacing(ctx)
     drawSettings()
+    if role ~= "editor" then
+      ImGui.Spacing(ctx)
+      if button("Stop status monitor and close") then quit = true end
+    end
 
     if st.log ~= "" then
       ImGui.SeparatorText(ctx, st.logTitle)
@@ -265,12 +359,55 @@ local function loop()
     end
     ImGui.End(ctx)
   end
-
-  if open then
-    reaper.defer(loop)
-  elseif lib.get("role") == "backup" then
-    reaper.DeleteExtState("TeapotReaToolkit", "status", false)
-  end
+  ImGui.PopStyleColor(ctx, #BRAND)
+  if not open then showWindow = false end
 end
+
+local function loop()
+  local role = lib.get("role")
+  local now = reaper.time_precise()
+
+  if role == "backup" and now - st.lastPublish >= 1 then
+    st.lastPublish = now
+    lib.publishStatus()
+    -- with the window hidden, ask before opening a project sent from main
+    if not showWindow then
+      local path, key = lib.pendingInboxProject()
+      if path and not lib.localIsRecording()
+         and reaper.GetExtState(S, "last_opened") ~= key
+         and reaper.GetExtState(S, "last_prompted") ~= key then
+        reaper.SetExtState(S, "last_prompted", key, true)
+        if reaper.ShowMessageBox("Open the project sent from the main Mac?\n\n" .. path, "Teapot ReaToolkit", 4) == 6 then
+          lib.openInboxProject(true)
+        end
+      end
+    end
+  end
+  if role == "main" and lib.get("poll_backup") == "1" and lib.get("backup_host") ~= ""
+     and now - st.lastPoll >= 2 then
+    st.lastPoll = now
+    st.backup, st.backupErr = lib.fetchBackupState(0.4)
+  end
+
+  if showWindow then drawWindow(role) end
+
+  -- toolbar light
+  local level = statusLevel(role)
+  if role == "editor" then setToggle(showWindow and 1 or 0)
+  elseif level == "ok" then setToggle(1)
+  elseif level == "problem" then setToggle(math.floor(now * 2) % 2)
+  else setToggle(0) end
+
+  -- the editor has nothing to monitor, so closing the window ends the script
+  if quit or (role == "editor" and not showWindow) then return end
+  reaper.defer(loop)
+end
+
+reaper.atexit(function()
+  if not quit then reaper.SetExtState(S, "panel_exit", string.format("%.3f|%d", reaper.time_precise(), showWindow and 1 or 0), false) end
+  reaper.SetToggleCommandState(SEC, CMD, 0)
+  reaper.RefreshToolbar2(SEC, CMD)
+  if lib.get("role") == "backup" then reaper.DeleteExtState(S, "status", false) end
+end)
 
 reaper.defer(loop)

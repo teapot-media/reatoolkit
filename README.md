@@ -27,10 +27,11 @@ machine's role at the top. Settings are saved per machine.
   Sharing > File Sharing).
 - In the Teapot ReaToolkit panel (role: Backup recorder), set **Inbox folder** to that
   folder's local path.
-- Run **Teapot ReaToolkit - Backup agent (background)**. It publishes this machine's
-  sample rate, frame rate, start offset and project name for the pre-flight
-  check, and offers to open projects sent from the main Mac. To start it with
-  REAPER, add it to SWS startup actions or to `__startup.lua`.
+- Keep the control panel running (it can stay hidden; see Toolbars below). In the
+  Backup recorder role it publishes this machine's sample rate, frame rate, start
+  offset and project name for the pre-flight check, and offers to open projects
+  sent from the main Mac. Without ReaImGui, run **Teapot ReaToolkit - Backup
+  agent (background)** instead.
 
 **Main Mac**
 - Mount the backup's shared folder.
@@ -40,6 +41,41 @@ machine's role at the top. Settings are saved per machine.
 
 **Windows editor**
 - Nothing to set beyond choosing the Editor role.
+
+## Toolbars
+
+Run **Teapot ReaToolkit - Install toolbars** on each machine, then restart REAPER. It:
+
+- copies the Teapot icons into REAPER's toolbar icon folders (100%, 150% and 200%);
+- fills a floating toolbar (16 unless you choose another) with this machine's actions:
+
+  | Machine | Buttons |
+  |---|---|
+  | Main recorder | Panel, Send project to backup, Pre-flight check, Record on BOTH, Record on backup only |
+  | Backup recorder | Panel, Open project sent from main |
+  | Editor | Panel, Add backup takes, Align backup takes, Main takes, Backup takes, Import EDL, Export region EDL |
+
+- adds the panel button to the end of the main toolbar, if you have customised the
+  main toolbar before (otherwise it tells you how to add it by hand);
+- on the recording Macs, can start the panel hidden when REAPER starts, so the
+  status light works from launch;
+- saves the toolbar as a `.ReaperMenu` file in `MenuSets` for importing by hand, and
+  keeps your previous `reaper-menu.ini` as `reaper-menu.ini.teapot-backup`.
+
+Show the floating toolbar with View > Toolbars > Toolbar 16. It can be docked.
+
+**The panel button.** Clicking it shows or hides the panel. Closing the window
+leaves the panel running in the background as a status monitor (use **Stop status
+monitor and close** in the panel to end it). The button's light means:
+
+| Machine | Lit | Blinking | Off |
+|---|---|---|---|
+| Main recorder | Backup reachable, armed tracks match, backup recording whenever main is | Backup unreachable, armed tracks differ, or main recording without the backup | Backup host not set, or status checks off |
+| Backup recorder | Publishing status for the main Mac | A project from the main Mac is waiting to be opened | Panel not running |
+| Editor | Panel open | | Panel closed |
+
+The icons are drawn by `tools/make_icons.py` from `tools/teapot_logo.png` in the
+Teapot Media colours (#394053, #848fa5, #fbfbff, #f4d4e9, #f51aa4).
 
 ## Session workflow
 
@@ -77,7 +113,7 @@ All editor actions are one undo step and print a report to the ReaScript console
 
 ## Requirements
 
-- REAPER 6.29 or later (7.03 or later for the agent to stop when run a second time)
+- REAPER 6.29 or later; 7.03 or later for the panel button to show and hide the panel
 - ReaImGui 0.9 or later for the control panel
 - `curl`, which is built into macOS and into Windows 10 and later
 - BWF ("bext") chunks in the recorded WAV files, used to pair main and backup files
